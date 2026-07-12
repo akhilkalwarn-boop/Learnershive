@@ -3,22 +3,363 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Preschool CRM Dashboard</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>LearnersHive PA AI Scheduler</title>
+    <style>
+        :root {
+            --bg: #0f1020;
+            --panel: rgba(255, 255, 255, 0.09);
+            --panel-strong: rgba(255, 255, 255, 0.15);
+            --text: #f8fbff;
+            --muted: #aeb8d6;
+            --brand: #7c3aed;
+            --brand-2: #06b6d4;
+            --accent: #facc15;
+            --danger: #fb7185;
+            --success: #34d399;
+            --shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at top left, rgba(124, 58, 237, 0.45), transparent 30rem),
+                radial-gradient(circle at 80% 10%, rgba(6, 182, 212, 0.32), transparent 26rem),
+                var(--bg);
+            color: var(--text);
+        }
+
+        button, input, select, textarea { font: inherit; }
+
+        .shell {
+            width: min(1440px, 100%);
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 24px;
+            align-items: stretch;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: linear-gradient(145deg, var(--panel), rgba(255, 255, 255, 0.04));
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+        }
+
+        .hero-copy { padding: 36px; position: relative; overflow: hidden; }
+        .hero-copy::after {
+            content: "";
+            position: absolute;
+            width: 220px;
+            height: 220px;
+            right: -60px;
+            top: -70px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, rgba(250, 204, 21, 0.45), rgba(6, 182, 212, 0.25));
+            filter: blur(2px);
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            gap: 8px;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(250, 204, 21, 0.14);
+            color: #fef3c7;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+        }
+
+        h1 { font-size: clamp(2.2rem, 6vw, 5.2rem); line-height: 0.95; margin: 22px 0; }
+        h2, h3 { margin: 0; }
+        p { color: var(--muted); line-height: 1.6; }
+
+        .hero-actions, .form-row, .toolbar, .event-meta, .chips { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+        .btn {
+            border: 0;
+            border-radius: 16px;
+            padding: 12px 16px;
+            color: var(--text);
+            background: var(--panel-strong);
+            cursor: pointer;
+            font-weight: 800;
+            transition: transform 0.18s ease, background 0.18s ease;
+        }
+
+        .btn:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.22); }
+        .btn.primary { background: linear-gradient(135deg, var(--brand), var(--brand-2)); }
+        .btn.google { background: #fff; color: #182033; }
+        .btn.danger { background: rgba(251, 113, 133, 0.18); color: #fecdd3; }
+
+        .stats { padding: 24px; display: grid; gap: 16px; }
+        .stat { padding: 18px; border-radius: 22px; background: rgba(255, 255, 255, 0.08); }
+        .stat strong { display: block; font-size: 2rem; }
+
+        .layout { display: grid; grid-template-columns: 360px 1fr 360px; gap: 20px; align-items: start; }
+        .panel { padding: 20px; }
+        .panel h2 { margin-bottom: 14px; }
+
+        .field { display: grid; gap: 6px; margin-bottom: 12px; }
+        label { color: #d8def5; font-weight: 750; font-size: 0.88rem; }
+        input, select, textarea {
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            padding: 12px 14px;
+            background: rgba(10, 12, 28, 0.72);
+            color: var(--text);
+            outline: none;
+        }
+        textarea { min-height: 92px; resize: vertical; }
+
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+        .day-name { color: var(--muted); font-weight: 900; text-align: center; font-size: 0.8rem; }
+        .day {
+            min-height: 112px;
+            padding: 10px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            cursor: pointer;
+        }
+        .day:hover, .day.selected { outline: 2px solid var(--brand-2); }
+        .day.today { background: rgba(124, 58, 237, 0.24); }
+        .day.muted { opacity: 0.35; }
+        .day-number { font-weight: 950; display: flex; justify-content: space-between; }
+        .mini-event { margin-top: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(6, 182, 212, 0.18); font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .week-list, .day-schedule, .chat-log, .alerts { display: grid; gap: 10px; }
+        .event {
+            padding: 12px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.08);
+            border-left: 4px solid var(--brand-2);
+        }
+        .event.priority-high { border-left-color: var(--danger); }
+        .event.priority-medium { border-left-color: var(--accent); }
+        .event.priority-low { border-left-color: var(--success); }
+        .event-title { font-weight: 900; }
+        .event-meta { color: var(--muted); font-size: 0.83rem; margin-top: 4px; }
+        .chip { padding: 5px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #dbeafe; font-size: 0.75rem; font-weight: 800; }
+
+        .chat-log { max-height: 330px; overflow: auto; padding-right: 4px; }
+        .message { padding: 12px; border-radius: 16px; line-height: 1.45; }
+        .message.ai { background: rgba(124, 58, 237, 0.2); }
+        .message.user { background: rgba(6, 182, 212, 0.18); text-align: right; }
+
+        .alert { padding: 12px; border-radius: 16px; background: rgba(250, 204, 21, 0.14); color: #fef3c7; }
+        .empty { color: var(--muted); padding: 16px; border: 1px dashed rgba(255, 255, 255, 0.22); border-radius: 16px; text-align: center; }
+
+        @media (max-width: 1180px) { .layout, .hero { grid-template-columns: 1fr; } }
+        @media (max-width: 720px) {
+            .shell { padding: 14px; }
+            .calendar-grid { gap: 6px; }
+            .day { min-height: 84px; padding: 7px; border-radius: 14px; }
+            .mini-event { display: none; }
+        }
+    </style>
 </head>
 <body>
-    <header>
-        <h1>Welcome to the Preschool CRM</h1>
-    </header>
-    <main>
-        <section>
-            <h2>Main Dashboard</h2>
-            <p>Overview of the Preschool CRM features and functionalities.</p>
-            <!-- Additional content can go here -->
+    <div class="shell">
+        <section class="hero">
+            <div class="hero-copy card">
+                <span class="eyebrow">Teen-safe personal assistant AI</span>
+                <h1>Your bold schedule command center.</h1>
+                <p>Plan school days, homework, activities, hobbies, reminders, and recurring routines. Ask the AI to add, edit, or explain your weekly, monthly, and present-day schedule without finance features.</p>
+                <div class="hero-actions">
+                    <button class="btn google" id="googleBtn">Continue with Google</button>
+                    <button class="btn primary" id="todayBtn">Show today's schedule</button>
+                    <span class="chip">Claude Sonnet 4.5 ready</span>
+                </div>
+            </div>
+            <div class="stats card">
+                <div class="stat"><strong id="todayCount">0</strong><span>events today</span></div>
+                <div class="stat"><strong id="weekCount">0</strong><span>events this week</span></div>
+                <div class="stat"><strong id="alertCount">0</strong><span>in-app alerts</span></div>
+            </div>
         </section>
-    </main>
-    <footer>
-        <p>&copy; 2026 Preschool CRM. All rights reserved.</p>
-    </footer>
+
+        <main class="layout">
+            <aside class="panel card">
+                <h2>Add regular schedule</h2>
+                <p>Create one-time or recurring events. Pick a day to see that exact day's plan.</p>
+                <form id="eventForm">
+                    <div class="field"><label for="title">What is it?</label><input id="title" required placeholder="Math homework, football practice..."></div>
+                    <div class="form-row">
+                        <div class="field" style="flex:1"><label for="date">Date</label><input id="date" type="date" required></div>
+                        <div class="field" style="flex:1"><label for="time">Time</label><input id="time" type="time" required></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="field" style="flex:1"><label for="priority">Priority</label><select id="priority"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+                        <div class="field" style="flex:1"><label for="repeat">Repeat</label><select id="repeat"><option>None</option><option>Daily</option><option>Weekdays</option><option>Weekly</option><option>Monthly</option></select></div>
+                    </div>
+                    <div class="field"><label for="notes">Notes</label><textarea id="notes" placeholder="What should your PA AI remember?"></textarea></div>
+                    <button class="btn primary" type="submit">Add to my schedule</button>
+                </form>
+            </aside>
+
+            <section class="panel card">
+                <div class="calendar-header">
+                    <button class="btn" id="prevMonth">‹</button>
+                    <div>
+                        <h2 id="monthLabel">Month</h2>
+                        <div class="chips"><span class="chip" id="selectedLabel">Selected day</span><span class="chip">Monthly view</span></div>
+                    </div>
+                    <button class="btn" id="nextMonth">›</button>
+                </div>
+                <div class="calendar-grid" id="calendar"></div>
+                <h2 style="margin-top:22px">Weekly view</h2>
+                <div class="week-list" id="weekList"></div>
+            </section>
+
+            <aside class="panel card">
+                <h2>AI schedule chat</h2>
+                <div class="chat-log" id="chatLog"></div>
+                <form id="chatForm" style="margin-top:12px">
+                    <div class="field"><label for="chatInput">Tell the AI what to manage</label><textarea id="chatInput" placeholder="Example: Add study science tomorrow at 5pm high priority weekly"></textarea></div>
+                    <button class="btn primary" type="submit">Ask PA AI</button>
+                </form>
+                <h2 style="margin-top:22px">Selected day</h2>
+                <div class="day-schedule" id="daySchedule"></div>
+                <h2 style="margin-top:22px">Alerts</h2>
+                <div class="alerts" id="alerts"></div>
+            </aside>
+        </main>
+    </div>
+
+    <script>
+        const storageKey = 'learnershive-pa-ai-schedule';
+        const today = new Date();
+        let viewDate = new Date(today.getFullYear(), today.getMonth(), 1);
+        let selectedDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        let signedIn = false;
+        let events = JSON.parse(localStorage.getItem(storageKey) || 'null') || seedEvents();
+
+        const els = {
+            calendar: document.querySelector('#calendar'), monthLabel: document.querySelector('#monthLabel'), selectedLabel: document.querySelector('#selectedLabel'),
+            weekList: document.querySelector('#weekList'), daySchedule: document.querySelector('#daySchedule'), alerts: document.querySelector('#alerts'),
+            todayCount: document.querySelector('#todayCount'), weekCount: document.querySelector('#weekCount'), alertCount: document.querySelector('#alertCount'), chatLog: document.querySelector('#chatLog')
+        };
+
+        function seedEvents() {
+            const iso = toISO(today);
+            return [
+                { id: crypto.randomUUID(), title: 'School day routine', date: iso, time: '08:00', priority: 'High', repeat: 'Weekdays', notes: 'Pack bag, water bottle, lunch, and homework.' },
+                { id: crypto.randomUUID(), title: 'Homework focus block', date: iso, time: '17:00', priority: 'High', repeat: 'Weekdays', notes: 'Phone away, finish urgent assignments first.' },
+                { id: crypto.randomUUID(), title: 'Hobby / game break', date: iso, time: '19:00', priority: 'Low', repeat: 'Daily', notes: 'Recharge after studies.' }
+            ];
+        }
+
+        function save() { localStorage.setItem(storageKey, JSON.stringify(events)); }
+        function toISO(d) { return d.toISOString().slice(0, 10); }
+        function sameDay(a, b) { return toISO(a) === toISO(b); }
+        function pretty(d) { return d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }); }
+        function isOccurrence(event, date) {
+            const start = new Date(event.date + 'T00:00:00');
+            if (date < start && event.repeat !== 'None') return false;
+            if (event.repeat === 'None') return event.date === toISO(date);
+            if (event.repeat === 'Daily') return true;
+            if (event.repeat === 'Weekdays') return date.getDay() > 0 && date.getDay() < 6;
+            if (event.repeat === 'Weekly') return date.getDay() === start.getDay();
+            if (event.repeat === 'Monthly') return date.getDate() === start.getDate();
+            return false;
+        }
+        function eventsFor(date) { return events.filter(e => isOccurrence(e, date)).sort((a, b) => a.time.localeCompare(b.time)); }
+
+        function renderCalendar() {
+            els.calendar.innerHTML = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => `<div class="day-name">${d}</div>`).join('');
+            els.monthLabel.textContent = viewDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+            els.selectedLabel.textContent = pretty(selectedDate);
+            const first = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1);
+            const start = new Date(first); start.setDate(first.getDate() - first.getDay());
+            for (let i = 0; i < 42; i++) {
+                const date = new Date(start); date.setDate(start.getDate() + i);
+                const dayEvents = eventsFor(date).slice(0, 3);
+                const cell = document.createElement('button');
+                cell.className = `day ${date.getMonth() !== viewDate.getMonth() ? 'muted' : ''} ${sameDay(date, today) ? 'today' : ''} ${sameDay(date, selectedDate) ? 'selected' : ''}`;
+                cell.innerHTML = `<div class="day-number"><span>${date.getDate()}</span><span>${dayEvents.length ? '•'.repeat(Math.min(dayEvents.length, 3)) : ''}</span></div>${dayEvents.map(e => `<div class="mini-event">${e.time} ${e.title}</div>`).join('')}`;
+                cell.onclick = () => { selectedDate = date; render(); };
+                els.calendar.appendChild(cell);
+            }
+        }
+
+        function renderLists() {
+            const dayEvents = eventsFor(selectedDate);
+            els.daySchedule.innerHTML = dayEvents.length ? dayEvents.map(eventCard).join('') : '<div class="empty">No events for this day yet. Ask AI or add one.</div>';
+            const start = new Date(selectedDate); start.setDate(selectedDate.getDate() - selectedDate.getDay());
+            const weekItems = [];
+            for (let i = 0; i < 7; i++) { const d = new Date(start); d.setDate(start.getDate() + i); weekItems.push(`<h3>${pretty(d)}</h3>`, ...(eventsFor(d).map(eventCard))); }
+            els.weekList.innerHTML = weekItems.join('') || '<div class="empty">No weekly events.</div>';
+            const alerts = eventsFor(today).filter(e => ['High','Medium'].includes(e.priority));
+            els.alerts.innerHTML = alerts.length ? alerts.map(e => `<div class="alert">⏰ ${e.time} — ${e.title} (${e.priority})</div>`).join('') : '<div class="empty">No alerts right now.</div>';
+            els.todayCount.textContent = eventsFor(today).length;
+            els.weekCount.textContent = Array.from({ length: 7 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return eventsFor(d).length; }).reduce((a, b) => a + b, 0);
+            els.alertCount.textContent = alerts.length;
+        }
+
+        function eventCard(e) {
+            return `<article class="event priority-${e.priority.toLowerCase()}"><div class="event-title">${e.title}</div><div class="event-meta"><span>${e.time}</span><span>${e.priority}</span><span>${e.repeat}</span></div>${e.notes ? `<p>${e.notes}</p>` : ''}<button class="btn danger" onclick="deleteEvent('${e.id}')">Delete</button></article>`;
+        }
+
+        function render() { renderCalendar(); renderLists(); }
+        window.deleteEvent = id => { events = events.filter(e => e.id !== id); save(); render(); addAI('Deleted that item from your schedule.'); };
+
+        document.querySelector('#eventForm').onsubmit = e => {
+            e.preventDefault();
+            events.push({ id: crypto.randomUUID(), title: title.value, date: date.value, time: time.value, priority: priority.value, repeat: repeat.value, notes: notes.value });
+            e.target.reset(); date.value = toISO(selectedDate); save(); render(); addAI('Added it! I will include it in your daily, weekly, and monthly views.');
+        };
+
+        document.querySelector('#chatForm').onsubmit = e => {
+            e.preventDefault(); const text = chatInput.value.trim(); if (!text) return; addUser(text); chatInput.value = ''; handleAI(text);
+        };
+
+        function addUser(text) { els.chatLog.insertAdjacentHTML('beforeend', `<div class="message user">${text}</div>`); els.chatLog.scrollTop = els.chatLog.scrollHeight; }
+        function addAI(text) { els.chatLog.insertAdjacentHTML('beforeend', `<div class="message ai">${text}</div>`); els.chatLog.scrollTop = els.chatLog.scrollHeight; }
+
+        function handleAI(text) {
+            const lower = text.toLowerCase();
+            if (lower.includes('today') || lower.includes('present day')) { selectedDate = new Date(today); viewDate = new Date(today.getFullYear(), today.getMonth(), 1); render(); addAI('Here is your present-day schedule. Click any calendar day to inspect that specific day.'); return; }
+            if (lower.startsWith('delete') || lower.startsWith('remove')) { addAI('Use the Delete button on the event card for safety, so I do not remove the wrong teen schedule item.'); return; }
+            const titleMatch = text.match(/(?:add|schedule|plan)\s+(.+?)(?:\s+(?:today|tomorrow|on|at|high|medium|low|daily|weekly|monthly|weekdays)|$)/i);
+            const timeMatch = text.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+            const target = new Date(today);
+            if (lower.includes('tomorrow')) target.setDate(target.getDate() + 1);
+            const repeat = lower.includes('weekdays') ? 'Weekdays' : lower.includes('daily') ? 'Daily' : lower.includes('monthly') ? 'Monthly' : lower.includes('weekly') ? 'Weekly' : 'None';
+            const priorityText = lower.includes('high') ? 'High' : lower.includes('low') ? 'Low' : 'Medium';
+            if (titleMatch) {
+                let hour = timeMatch ? Number(timeMatch[1]) : 16; const minute = timeMatch?.[2] || '00';
+                if (timeMatch?.[3]?.toLowerCase() === 'pm' && hour < 12) hour += 12;
+                if (timeMatch?.[3]?.toLowerCase() === 'am' && hour === 12) hour = 0;
+                events.push({ id: crypto.randomUUID(), title: titleMatch[1].trim(), date: toISO(target), time: `${String(hour).padStart(2, '0')}:${minute}`, priority: priorityText, repeat, notes: 'Added by PA AI chat. You can edit by deleting and adding the corrected version.' });
+                save(); selectedDate = target; viewDate = new Date(target.getFullYear(), target.getMonth(), 1); render(); addAI(`Done — I added “${titleMatch[1].trim()}” for ${pretty(target)}. In production, Claude Sonnet 4.5 can parse more complex edits.`); return;
+            }
+            addAI('I can manage school, homework, hobbies, chores, wellness, reminders, recurring routines, weekly/monthly views, and in-app alerts. Try: “Add science study tomorrow at 5pm high weekly”.');
+        }
+
+        document.querySelector('#prevMonth').onclick = () => { viewDate.setMonth(viewDate.getMonth() - 1); render(); };
+        document.querySelector('#nextMonth').onclick = () => { viewDate.setMonth(viewDate.getMonth() + 1); render(); };
+        document.querySelector('#todayBtn').onclick = () => { selectedDate = new Date(today); viewDate = new Date(today.getFullYear(), today.getMonth(), 1); render(); };
+        document.querySelector('#googleBtn').onclick = () => { signedIn = !signedIn; googleBtn.textContent = signedIn ? 'Signed in with Google ✓' : 'Continue with Google'; addAI(signedIn ? 'Google Sign-in mock enabled. Connect Firebase or Google Identity Services for production auth.' : 'Signed out.'); };
+
+        date.value = toISO(selectedDate);
+        addAI('Hi! I am your PA AI scheduler. Tell me your regular weekday routine and I will help organize it into today, weekly, and monthly plans.');
+        render();
+    </script>
 </body>
 </html>
